@@ -98,7 +98,7 @@
                         initContent = ''
                                       eval "$(/opt/homebrew/bin/brew shellenv)"
 
-                                      . "$HOME/.config/vite-plus/env"
+                                      . "$HOME/.vite-plus/env"
                           	      '';
                         shellAliases = (import ../share/shell-aliases.nix);
                       };

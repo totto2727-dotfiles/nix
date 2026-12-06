@@ -68,8 +68,9 @@
                     # todo remove
                     "firefox"
                     # Coding
-                    "codex"
-                    "zed"
+                    "antigravity"
+                    "antigravity-cli"
+                    "antigravity-ide"
                     # Utility
                     "discord"
                     "thunderbird"
@@ -78,7 +79,7 @@
                     "raycast"
                     "cleanmymac"
                     "balenaetcher"
-                    "cloudflare-warp"
+                    # "cloudflare-warp"
                     # todo remove
                     "nordvpn"
                   ];
@@ -89,10 +90,12 @@
                     "Slack for Desktop" = 803453959;
                     "Tailscale" = 1475387142;
                     "Steam Link" = 1246969117;
+                    "Microsoft Excel" = 462058435;
                   };
                 };
 
                 home-manager.backupFileExtension = "bak";
+
                 home-manager.users."${username}" = {
                   home.stateVersion = stateVersion;
 
@@ -115,7 +118,7 @@
                                       eval "$(/opt/homebrew/bin/brew shellenv)"
 
                                       . "$HOME/.orbstack/shell/init.zsh"
-                                      . "$HOME/.config/vite-plus/env"
+                                      . "$HOME/.vite-plus/env"
                           	      '';
                         shellAliases = (import ../share/shell-aliases.nix);
                       };

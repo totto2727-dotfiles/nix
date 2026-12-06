@@ -6,5 +6,5 @@
   # Browser
   "google-chrome"
   # Coding
-  "cmux"
+  "stablyai/orca/orca"
 ]

@@ -66,33 +66,15 @@ let
     exec ${pkgs.oo-cli}/bin/oo "$@"
   '';
 
-  macos-c = writeShellScriptBin "c" ''
-    exec codex "$@"
-  '';
-
-  macos-j = writeShellScriptBin "j" ''
-    set -e
-
-    exec jcode "$@"
-  '';
-
-  # --- wrappers for macos-work
-  macos-work-c = writeShellScriptBin "c" ''
-    exec claude "$@"
-  '';
-
 in
 {
   macos = [
     macos-monid
     macos-oo
     docker-credential-gh
-    macos-c
-    macos-j
   ];
 
   macos-work = [
     docker-credential-gh
-    macos-work-c
   ];
 }
