@@ -83,6 +83,7 @@
                     # todo remove
                     "nordvpn"
                   ];
+                  taps = (import ../share/taps.nix);
                   masApps = {
                     "Kindle" = 302584613;
                     "Mp3tag" = 1532597159;
@@ -118,7 +119,8 @@
                                       eval "$(/opt/homebrew/bin/brew shellenv)"
 
                                       . "$HOME/.orbstack/shell/init.zsh"
-                                      . "$HOME/.vite-plus/env"
+                                      . "$HOME/.config/vite-plus/env"
+
                           	      '';
                         shellAliases = (import ../share/shell-aliases.nix);
                       };

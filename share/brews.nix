@@ -17,4 +17,5 @@
   "gnu-tar"
   # cli
   "tree-sitter-cli"
+  "vite-plus"
 ]

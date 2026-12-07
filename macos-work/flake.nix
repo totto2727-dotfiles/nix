@@ -74,12 +74,15 @@
                   "karabiner-elements"
                   "fuwasegu/tap/airlingua"
                 ];
+                taps = (import ../share/taps.nix);
               };
             }
             home-manager.darwinModules.home-manager
             (
               (import ../share/home-manager.nix { inherit username homedir; })
               // {
+                home-manager.backupFileExtension = "bak";
+
                 home-manager.users."${username}" = {
                   home.stateVersion = stateVersion;
 
@@ -97,8 +100,7 @@
                       zsh = (import ../share/zsh.nix { inherit pkgs; }) // {
                         initContent = ''
                                       eval "$(/opt/homebrew/bin/brew shellenv)"
-
-                                      . "$HOME/.vite-plus/env"
+                                      . "$HOME/.config/vite-plus/env"
                           	      '';
                         shellAliases = (import ../share/shell-aliases.nix);
                       };
