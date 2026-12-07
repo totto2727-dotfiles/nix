@@ -7,4 +7,6 @@
   "google-chrome"
   # Coding
   "stablyai/orca/orca"
+  # Util
+  "yksr-melt/Meltype/meltype"
 ]
