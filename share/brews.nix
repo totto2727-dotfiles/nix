@@ -18,4 +18,5 @@
   # cli
   "tree-sitter-cli"
   "vite-plus"
+  "mas"
 ]

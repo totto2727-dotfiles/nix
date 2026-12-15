@@ -75,6 +75,9 @@
                   "fuwasegu/tap/airlingua"
                 ];
                 taps = (import ../share/taps.nix);
+                masApps = {
+                  "Slack for Desktop" = 803453959;
+                };
               };
             }
             home-manager.darwinModules.home-manager
@@ -91,7 +94,10 @@
                       inherit pkgs npm;
                     })
                     ++ (import ../share/packages-macos.nix { inherit pkgs; })
-                    ++ (import ../share/packages-scripts.nix { inherit pkgs npm; }).macos-work;
+                    ++ (import ../share/packages-scripts.nix { inherit pkgs npm; }).macos-work
+                    ++ with pkgs; [
+                      powershell
+                    ];
 
                   programs =
                     (import ../share/programs.nix { inherit pkgs; })

@@ -56,7 +56,6 @@
 
                 homebrew = (import ../share/homebrew.nix) // {
                   brews = (import ../share/brews.nix) ++ [
-                    "mas"
                     "tailscale"
                     "incus"
                     "talosctl"
