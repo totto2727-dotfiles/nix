@@ -7,6 +7,7 @@ Read it before every Nix dependency update or system upgrade, as required by [ro
 
 | Package             | Definition        | Dependency lock            | Official version source                                   |
 | ------------------- | ----------------- | -------------------------- | --------------------------------------------------------- |
+| `ael`               | `ael.nix`         | `cargoHash`                | [Commits](https://github.com/totto2727-org/ael/commits)   |
 | `fsl`               | `fsl.nix`         | `cargoHash`                | [Tags](https://gitlab.com/fsl-lang/fsl/-/tags)            |
 | `fsl-testgen`       | `fsl-testgen.nix` | `cargoHash`                | [Commits](https://github.com/ymm-oss/fsl-testgen/commits) |
 | `monid`             | `monid.nix`       | Generated `monid-bun.nix`  | [Releases](https://github.com/monid-ai/cli/releases)      |
@@ -50,6 +51,21 @@ Use the relevant package name instead of `monid`.
 This build is expected to fail with a hash mismatch.
 Copy the reported `got` hash into the definition, then repeat the build successfully.
 Do not commit `lib.fakeHash`.
+
+## ael
+
+### Update
+
+Update `version`, `rev`, and the source hash in `ael.nix`, then update `cargoHash` if `Cargo.lock` changed.
+Set changed hashes to `lib.fakeHash`, build `./share/packages#ael.src` first and then `./share/packages#ael.cargoDeps`, and copy the reported `got` hashes into `ael.nix`.
+
+### Validate
+
+```bash
+nix build ./share/packages#ael --no-link
+nix run ./share/packages#ael -- --version
+nix run ./share/packages#ael -- --help
+```
 
 ## fsl
 

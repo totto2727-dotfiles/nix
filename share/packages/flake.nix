@@ -25,6 +25,7 @@
     in
     {
       overlays.default = final: _prev: {
+        ael = final.callPackage ./ael.nix { };
         fsl = final.callPackage ./fsl.nix { };
         fsl-testgen = final.callPackage ./fsl-testgen.nix { };
         monid = final.callPackage ./monid.nix {
@@ -46,6 +47,7 @@
         in
         {
           inherit (pkgs)
+            ael
             fsl
             fsl-testgen
             monid
