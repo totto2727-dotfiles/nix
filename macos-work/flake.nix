@@ -95,9 +95,9 @@
                     })
                     ++ (import ../share/packages-macos.nix { inherit pkgs; })
                     ++ (import ../share/packages-scripts.nix { inherit pkgs npm; }).macos-work
-                    ++ with pkgs; [
+                    ++ (with pkgs; [
                       powershell
-                    ];
+                    ]);
 
                   programs =
                     (import ../share/programs.nix { inherit pkgs; })
