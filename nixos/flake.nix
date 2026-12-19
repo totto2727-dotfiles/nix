@@ -41,6 +41,10 @@
             (import ../share/home-manager.nix { inherit username homedir; })
             ({ pkgs, ... }: {
               home-manager.users.${username} = {
+                imports = [
+                  ../share/auth-proxy-router.nix
+                ];
+
                 home.stateVersion = stateVersion;
 
                 home.shell.enableZshIntegration = true;
