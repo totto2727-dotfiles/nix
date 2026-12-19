@@ -97,6 +97,10 @@
                 home-manager.backupFileExtension = "bak";
 
                 home-manager.users."${username}" = {
+                  imports = [
+                    ../share/auth-proxy-router.nix
+                  ];
+
                   home.stateVersion = stateVersion;
 
                   home.packages =
@@ -125,7 +129,12 @@
                       };
                     };
 
-                  services = (import ../share/programs-macos.nix { inherit pkgs; }).services;
+                  services = (import ../share/programs-macos.nix { inherit pkgs; }).services // {
+                    auth-proxy-router = {
+                      enable = true;
+                      upstreamSocksPort = 10800;
+                    };
+                  };
 
                   home.sessionVariables = (import ../share/session-variables.nix) // {
                     XDG_CONFIG_HOME = "${homedir}/.config/";

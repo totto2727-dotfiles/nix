@@ -25,6 +25,9 @@
     in
     {
       overlays.default = final: _prev: {
+        ael = final.callPackage ./ael.nix { };
+        fsl = final.callPackage ./fsl.nix { };
+        fsl-testgen = final.callPackage ./fsl-testgen.nix { };
         monid = final.callPackage ./monid.nix {
           bun2nix = bun2nix.packages.${final.stdenv.buildPlatform.system}.default;
         };
@@ -43,7 +46,14 @@
           };
         in
         {
-          inherit (pkgs) monid oo-cli pass-cli;
+          inherit (pkgs)
+            ael
+            fsl
+            fsl-testgen
+            monid
+            oo-cli
+            pass-cli
+            ;
           inherit (bun2nix.packages.${system}) bun2nix;
         }
       );
