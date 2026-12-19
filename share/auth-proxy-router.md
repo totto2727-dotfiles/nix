@@ -21,7 +21,7 @@ All other hosts and ports are routed `direct`.
 ## Platform services
 
 - **macOS (`macos/flake.nix`)**: Enabled by default as `launchd.agents.auth-proxy-router` with `listenPort = 18080` and `upstreamSocksPort = 10800` (SSH `-D` tunnel to Guest Linux).
-- **Linux (`nixos/flake.nix` / guest Linux)**: Import `../share/auth-proxy-router.nix` in Home Manager and enable `services.auth-proxy-router` with the guest upstream port (for example `upstreamSocksPort = 40000`). This configures `systemd.user.services.auth-proxy-router`.
+- **Linux (guest Linux / Home Manager)**: Import `share/auth-proxy-router.nix` in Home Manager and enable `services.auth-proxy-router` with the guest upstream port (for example `upstreamSocksPort = 40000`). This configures `systemd.user.services.auth-proxy-router`.
 
 The module does not set macOS system proxy settings, `launchctl setenv`, or `home.sessionVariables`, so normal human browsers and shells remain unaffected.
 
