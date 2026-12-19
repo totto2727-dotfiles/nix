@@ -56,7 +56,6 @@
 
                 homebrew = (import ../share/homebrew.nix) // {
                   brews = (import ../share/brews.nix) ++ [
-                    "tailscale"
                     "incus"
                     "talosctl"
                     "pulumi"
@@ -78,7 +77,7 @@
                     "raycast"
                     "cleanmymac"
                     "balenaetcher"
-                    # "cloudflare-warp"
+                    "cloudflare-warp"
                     # todo remove
                     "nordvpn"
                   ];
@@ -88,7 +87,6 @@
                     "Mp3tag" = 1532597159;
                     "Prime Video" = 545519333;
                     "Slack for Desktop" = 803453959;
-                    "Tailscale" = 1475387142;
                     "Steam Link" = 1246969117;
                     "Microsoft Excel" = 462058435;
                   };
