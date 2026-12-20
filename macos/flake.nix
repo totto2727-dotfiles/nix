@@ -28,6 +28,8 @@
       homedir = "/Users/${username}";
       stateVersion = "25.11";
       system = "aarch64-darwin";
+      # Set once NIX_CACHE_SIGNING_KEY is generated to enable the loopback private Nix cache substituter.
+      nixCachePublicKey = null;
       pkgs = import nixpkgs {
         inherit system;
         overlays = [
@@ -47,6 +49,14 @@
           modules = [
             {
               nix.enable = false;
+              environment.etc."nix/nix.custom.conf" = pkgs.lib.mkIf (nixCachePublicKey != null) {
+                text = ''
+                  extra-substituters = http://127.0.0.1:18081?priority=50
+                  extra-trusted-public-keys = ${nixCachePublicKey}
+                  fallback = true
+                  connect-timeout = 5
+                '';
+              };
             }
             home-manager.darwinModules.home-manager
             (
@@ -131,6 +141,7 @@
                     auth-proxy-router = {
                       enable = true;
                       upstreamSocksPort = 10800;
+                      nixCacheProxy.enable = true;
                     };
                   };
 
