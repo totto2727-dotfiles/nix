@@ -4,7 +4,7 @@
 
 ## Routing behavior
 
-Only the following 9 hosts on port `443` are forwarded to the upstream local SOCKS5 proxy (passing the domain name via SOCKS5 without local DNS resolution):
+Only the following 10 hosts on port `443` are forwarded to the upstream local SOCKS5 proxy (passing the domain name via SOCKS5 without local DNS resolution):
 
 - `github.com`
 - `api.github.com`
@@ -15,6 +15,7 @@ Only the following 9 hosts on port `443` are forwarded to the upstream local SOC
 - `api.monid.ai`
 - `projektor-api.totto2727.dev`
 - `fatedb-api.totto2727.dev`
+- `nix-cache-api.totto2727.dev`
 
 All other hosts and ports are routed `direct`.
 
@@ -54,3 +55,41 @@ Usage patterns:
   ```bash
   with-auth-proxy /Applications/Orca.app/Contents/MacOS/Orca
   ```
+
+## Private Nix binary cache (`nix-cache-api.totto2727.dev`)
+
+When `services.auth-proxy-router.nixCacheProxy.enable = true` (enabled in `macos/flake.nix`), Home Manager also runs a loopback-only Caddy reverse proxy (`launchd.agents.nix-cache-proxy` on macOS, `systemd.user.services.nix-cache-proxy` on Linux):
+
+- Listens only on `127.0.0.1:18081` (`bind 127.0.0.1`, `admin off`, `auto_https off`).
+- Allows only `GET`, `HEAD`, and `PUT` (all other methods return `405`).
+- Forwards to `https://nix-cache-api.totto2727.dev` through `http://127.0.0.1:18080` and verifies upstream TLS against `caBundlePath` (`~/.local/share/ai-auth-proxy/ca-bundle.pem`).
+
+### Why a loopback reverse proxy for Determinate Nix on macOS
+
+Determinate Nix's `determinate-nixd` (`nix-daemon`) cannot safely route only `nix-cache-api.totto2727.dev` through `127.0.0.1:18080`:
+
+- Nix HTTP binary caches have no per-substituter proxy or CA option; `libcurl` `NO_PROXY` is an exclusion list, so setting `HTTPS_PROXY` on `determinate-nixd` risks breaking non-excluded HTTPS fetches whenever `sing-box` is down.
+- `/etc/nix/nix.conf` includes `nix.custom.conf` before setting `ssl-cert-file = /etc/nix/macos-keychain.crt`, and `/Library/LaunchDaemons/systems.determinate.nix-daemon.plist` is managed by `determinate-nixd upgrade`. Trusting the gateway CA in macOS System Keychain would pollute global browsers and apps.
+
+Pointing `extra-substituters` at `http://127.0.0.1:18081?priority=50` keeps `cache.nixos.org`, `determinate-nixd`, and macOS Keychain untouched. If the proxy or SSH tunnel is down, Nix skips the loopback substituter and falls back to `cache.nixos.org` or local builds. NAR integrity is still verified by Nix via `extra-trusted-public-keys`.
+
+### READ (`nix build`)
+
+`macos/flake.nix` sets `nixCachePublicKey` and manages `/etc/nix/nix.custom.conf` with:
+
+```ini
+extra-substituters = http://127.0.0.1:18081?priority=50
+extra-trusted-public-keys = nix-cache-api.totto2727.dev-1:bco+oOXwgurv+5TXGTPIav32rzxlDYyr6Xa5tCUurJM=
+fallback = true
+connect-timeout = 5
+```
+
+On the first rebuild, if `/etc/nix/nix.custom.conf` already exists as an unmanaged file from `nix-installer`, move it aside once before running `just rebuild-macos`.
+
+### WRITE (`nix copy`)
+
+Push store paths through `with-auth-proxy` (client-side HTTPS via `127.0.0.1:18080` + `ca-bundle.pem`) or through the loopback proxy:
+
+```bash
+with-auth-proxy nix copy --to 'https://nix-cache-api.totto2727.dev?compression=zstd' <store-path>
+```

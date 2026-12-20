@@ -18,6 +18,7 @@ let
     "api.monid.ai"
     "projektor-api.totto2727.dev"
     "fatedb-api.totto2727.dev"
+    "nix-cache-api.totto2727.dev"
   ];
 
   proxyUrl = "http://${cfg.listenAddress}:${toString cfg.listenPort}";
@@ -65,6 +66,41 @@ let
     text = builtins.toJSON singBoxConfig;
     checkPhase = ''
       ${lib.getExe cfg.package} check -c "$target"
+    '';
+  };
+
+  caddyLogLevel = if cfg.logLevel == "trace" then "DEBUG" else lib.toUpper cfg.logLevel;
+
+  nixCacheCaddyfile = pkgs.writeTextFile {
+    name = "nix-cache-proxy.Caddyfile";
+    text = ''
+      {
+        admin off
+        auto_https off
+        persist_config off
+        log {
+          level ${caddyLogLevel}
+        }
+      }
+
+      http://${cfg.nixCacheProxy.listenAddress}:${toString cfg.nixCacheProxy.listenPort} {
+        bind ${cfg.nixCacheProxy.listenAddress}
+        @allowed method GET HEAD PUT
+        handle @allowed {
+          reverse_proxy https://${cfg.nixCacheProxy.upstreamHost} {
+            transport http {
+              network_proxy url ${proxyUrl}
+              tls_trust_pool file ${cfg.caBundlePath}
+            }
+          }
+        }
+        handle {
+          respond 405
+        }
+      }
+    '';
+    checkPhase = ''
+      ${lib.getExe cfg.nixCacheProxy.package} adapt --config "$target" --adapter caddyfile >/dev/null
     '';
   };
 
@@ -182,6 +218,30 @@ in
       default = true;
       description = "Install the opt-in with-auth-proxy wrapper command without modifying global environment variables.";
     };
+
+    nixCacheProxy = {
+      enable = lib.mkEnableOption "loopback HTTP reverse proxy for the private Nix binary cache";
+
+      package = lib.mkPackageOption pkgs "caddy" { };
+
+      listenAddress = lib.mkOption {
+        type = lib.types.str;
+        default = "127.0.0.1";
+        description = "Loopback address on which the private Nix cache reverse proxy listens.";
+      };
+
+      listenPort = lib.mkOption {
+        type = lib.types.port;
+        default = 18081;
+        description = "Port on which the private Nix cache reverse proxy listens.";
+      };
+
+      upstreamHost = lib.mkOption {
+        type = lib.types.str;
+        default = "nix-cache-api.totto2727.dev";
+        description = "Upstream HTTPS hostname for the private Nix binary cache.";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -204,6 +264,27 @@ in
       };
     };
 
+    launchd.agents.nix-cache-proxy =
+      lib.mkIf (pkgs.stdenv.hostPlatform.isDarwin && cfg.nixCacheProxy.enable)
+        {
+          enable = true;
+          config = {
+            ProgramArguments = [
+              (lib.getExe cfg.nixCacheProxy.package)
+              "run"
+              "--config"
+              "${nixCacheCaddyfile}"
+              "--adapter"
+              "caddyfile"
+            ];
+            RunAtLoad = true;
+            KeepAlive = true;
+            ProcessType = "Background";
+            StandardOutPath = "${config.home.homeDirectory}/Library/Logs/nix-cache-proxy.log";
+            StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/nix-cache-proxy.err.log";
+          };
+        };
+
     systemd.user.services.auth-proxy-router = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       Unit = {
         Description = "Local domain-routing HTTP proxy for auth-proxy hosts";
@@ -219,5 +300,26 @@ in
         WantedBy = [ "default.target" ];
       };
     };
+
+    systemd.user.services.nix-cache-proxy =
+      lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.nixCacheProxy.enable)
+        {
+          Unit = {
+            Description = "Loopback HTTP reverse proxy for private Nix binary cache";
+            After = [
+              "network-online.target"
+              "auth-proxy-router.service"
+            ];
+            Wants = [ "auth-proxy-router.service" ];
+          };
+          Service = {
+            ExecStart = "${lib.getExe cfg.nixCacheProxy.package} run --config ${nixCacheCaddyfile} --adapter caddyfile";
+            Restart = "on-failure";
+            RestartSec = 2;
+          };
+          Install = {
+            WantedBy = [ "default.target" ];
+          };
+        };
   };
 }
