@@ -73,16 +73,18 @@ Determinate Nix's `determinate-nixd` (`nix-daemon`) cannot safely route only `ni
 
 Pointing `extra-substituters` at `http://127.0.0.1:18081?priority=50` keeps `cache.nixos.org`, `determinate-nixd`, and macOS Keychain untouched. If the proxy or SSH tunnel is down, Nix skips the loopback substituter and falls back to `cache.nixos.org` or local builds. NAR integrity is still verified by Nix via `extra-trusted-public-keys`.
 
-### Enabling READ (`nix build`)
+### READ (`nix build`)
 
-Once `NIX_CACHE_SIGNING_KEY` is generated, set `nixCachePublicKey` in `macos/flake.nix` (one-line activation) and rebuild. If `/etc/nix/nix.custom.conf` already exists as an unmanaged file from `nix-installer`, move it aside once before running `just rebuild-macos`. That writes:
+`macos/flake.nix` sets `nixCachePublicKey` and manages `/etc/nix/nix.custom.conf` with:
 
 ```ini
 extra-substituters = http://127.0.0.1:18081?priority=50
-extra-trusted-public-keys = <nix-cache-public-key>
+extra-trusted-public-keys = nix-cache-api.totto2727.dev-1:bco+oOXwgurv+5TXGTPIav32rzxlDYyr6Xa5tCUurJM=
 fallback = true
 connect-timeout = 5
 ```
+
+On the first rebuild, if `/etc/nix/nix.custom.conf` already exists as an unmanaged file from `nix-installer`, move it aside once before running `just rebuild-macos`.
 
 ### WRITE (`nix copy`)
 

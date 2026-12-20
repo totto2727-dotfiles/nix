@@ -28,8 +28,7 @@
       homedir = "/Users/${username}";
       stateVersion = "25.11";
       system = "aarch64-darwin";
-      # Set once NIX_CACHE_SIGNING_KEY is generated to enable the loopback private Nix cache substituter.
-      nixCachePublicKey = null;
+      nixCachePublicKey = "nix-cache-api.totto2727.dev-1:bco+oOXwgurv+5TXGTPIav32rzxlDYyr6Xa5tCUurJM=";
       pkgs = import nixpkgs {
         inherit system;
         overlays = [
