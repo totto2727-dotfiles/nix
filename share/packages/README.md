@@ -6,7 +6,7 @@ Read it before every Nix dependency update or system upgrade, as required by [ro
 ## Independently pinned packages
 
 | Package             | Definition        | Dependency lock            | Official version source                                     |
-| ------------------- | ----------------- | -------------------------- | --------------------------------------------------------- --|
+| ------------------- | ----------------- | -------------------------- | ----------------------------------------------------------- |
 | `ael`               | `ael.nix`         | `cargoHash`                | [Commits](https://github.com/totto2727-org/ael/commits)     |
 | `fsl`               | `fsl.nix`         | `cargoHash`                | [Tags](https://gitlab.com/fsl-lang/fsl/-/tags)              |
 | `fsl-testgen`       | `fsl-testgen.nix` | `cargoHash`                | [Releases](https://github.com/ymm-oss/fsl-testgen/releases) |
