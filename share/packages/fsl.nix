@@ -7,7 +7,7 @@
   python3,
 }:
 let
-  version = "5.3.0";
+  version = "5.5.0";
 in
 rustPlatform.buildRustPackage {
   pname = "fsl";
@@ -17,12 +17,12 @@ rustPlatform.buildRustPackage {
     owner = "fsl-lang";
     repo = "fsl";
     rev = "v${version}";
-    hash = "sha256-T89kESAAwz5wuNvGhCePzy0ra6pXchz8XO3fLZ1BiZ4=";
+    hash = "sha256-1nxPSEv7Yb7g2B+8tEfgivfGZ5xRDFVt1of8lJCXwVE=";
   };
 
   cargoRoot = "rust";
   buildAndTestSubdir = "rust";
-  cargoHash = "sha256-oa3tecPHADgiUenTROBj6If7rLHyibU5JX7byopmZ5k=";
+  cargoHash = "sha256-aR5/BSVYk4VEc/+E21bNjJ7edETK8rICBaE0HuWoKw4=";
 
   nativeBuildInputs = [
     cmake
