@@ -5,15 +5,15 @@ Read it before every Nix dependency update or system upgrade, as required by [ro
 
 ## Independently pinned packages
 
-| Package             | Definition        | Dependency lock            | Official version source                                   |
-| ------------------- | ----------------- | -------------------------- | --------------------------------------------------------- |
-| `ael`               | `ael.nix`         | `cargoHash`                | [Commits](https://github.com/totto2727-org/ael/commits)   |
-| `fsl`               | `fsl.nix`         | `cargoHash`                | [Tags](https://gitlab.com/fsl-lang/fsl/-/tags)            |
-| `fsl-testgen`       | `fsl-testgen.nix` | `cargoHash`                | [Commits](https://github.com/ymm-oss/fsl-testgen/commits) |
-| `monid`             | `monid.nix`       | Generated `monid-bun.nix`  | [Releases](https://github.com/monid-ai/cli/releases)      |
-| `oo-cli` (`oo`)     | `oo-cli.nix`      | Generated `oo-cli-bun.nix` | [Releases](https://github.com/oomol-lab/oo-cli/releases)  |
-| `pass-cli`          | `pass-cli.nix`    | `vendorHash`               | [Releases](https://github.com/reyamira/pass-cli/releases) |
-| `by-binds-yourself` | `../zsh.nix`      | Source hash                | [Tags](https://github.com/atusy/by-binds-yourself/tags)   |
+| Package             | Definition        | Dependency lock            | Official version source                                     |
+| ------------------- | ----------------- | -------------------------- | ----------------------------------------------------------- |
+| `ael`               | `ael.nix`         | `cargoHash`                | [Commits](https://github.com/totto2727-org/ael/commits)     |
+| `fsl`               | `fsl.nix`         | `cargoHash`                | [Tags](https://gitlab.com/fsl-lang/fsl/-/tags)              |
+| `fsl-testgen`       | `fsl-testgen.nix` | `cargoHash`                | [Releases](https://github.com/ymm-oss/fsl-testgen/releases) |
+| `monid`             | `monid.nix`       | Generated `monid-bun.nix`  | [Releases](https://github.com/monid-ai/cli/releases)        |
+| `oo-cli` (`oo`)     | `oo-cli.nix`      | Generated `oo-cli-bun.nix` | [Releases](https://github.com/oomol-lab/oo-cli/releases)    |
+| `pass-cli`          | `pass-cli.nix`    | `vendorHash`               | [Releases](https://github.com/reyamira/pass-cli/releases)   |
+| `by-binds-yourself` | `../zsh.nix`      | Source hash                | [Tags](https://github.com/atusy/by-binds-yourself/tags)     |
 
 The definitions contain the installed versions.
 Do not keep a second version list in this document.
@@ -85,7 +85,7 @@ nix run ./share/packages#fsl -- --version
 
 ### Update
 
-Update `version`, `rev`, and the source hash in `fsl-testgen.nix`, then update `cargoHash` if `Cargo.lock` changed.
+Update `version` and the source hash in `fsl-testgen.nix`, then update `cargoHash` if `Cargo.lock` changed.
 Set changed hashes to `lib.fakeHash`, build `./share/packages#fsl-testgen.src` first and then `./share/packages#fsl-testgen.cargoDeps`, and copy the reported `got` hashes into `fsl-testgen.nix`.
 
 ### Validate

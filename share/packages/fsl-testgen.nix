@@ -5,8 +5,8 @@
   python3,
 }:
 let
-  version = "0.1.0-unstable-2026-11-24";
-  rev = "f800c5547d21e4a2d534e2ea3013bb56978b9fdf";
+  version = "0.2.1";
+  rev = "v${version}";
 in
 rustPlatform.buildRustPackage {
   pname = "fsl-testgen";
@@ -16,10 +16,10 @@ rustPlatform.buildRustPackage {
     owner = "ymm-oss";
     repo = "fsl-testgen";
     inherit rev;
-    hash = "sha256-BO3TvLg5nTRCTeAMkAWwEoNbTI/O0cHfXbaLF7tgyoE=";
+    hash = "sha256-MM2Amgpq2T0RtOfDGEeio1po/zaBbhwfbGTlWe47mFo=";
   };
 
-  cargoHash = "sha256-zaUEz/u0VmUUdzlqXufSUKVVGMf2SQ9srGZlyEvuTQs=";
+  cargoHash = "sha256-Ikha6PxUMV7uLCcp3gUHifm9ojhAbGbEH4bpymmwnsQ=";
 
   nativeCheckInputs = [
     (python3.withPackages (ps: [ ps.pytest ]))
