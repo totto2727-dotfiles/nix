@@ -54,13 +54,13 @@
                     xdg-user-dirs
                     mission-center
                     firefox
-                    herdr-desktop
                     # CLI
                     unzip
                     fakeroot
                     sqlite
-                    herdr
                     pi-coding-agent
+                    disktui
+                    dua
                     # Lang toolchain
                     gcc
                     tree-sitter
