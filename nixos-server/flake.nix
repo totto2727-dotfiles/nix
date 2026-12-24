@@ -40,8 +40,22 @@
             home-manager.nixosModules.home-manager
             (import ../share/home-manager.nix { inherit username homedir; })
             ({ pkgs, ... }: {
-              home-manager.users.totto2727 = {
+              home-manager.users.totto2727 = { lib, ... }: {
                 home.stateVersion = stateVersion;
+
+                # Keep these settings writable by COSMIC between activations.
+                home.activation.cosmicIdle = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                  set_cosmic_idle() {
+                    local target="$HOME/.config/cosmic/com.system76.CosmicIdle/v1/$1"
+                    if [ ! -L "$target" ] && { [ ! -e "$target" ] || [ -f "$target" ]; }; then
+                      if [ ! -f "$target" ] || ! cmp -s "$2" "$target"; then
+                        run install -Dm644 "$2" "$target"
+                      fi
+                    fi
+                  }
+                  set_cosmic_idle suspend_on_ac_time ${pkgs.writeText "cosmic-idle-ac" "None"}
+                  set_cosmic_idle screen_off_time ${pkgs.writeText "cosmic-screen-off" "Some(60000)"}
+                '';
 
                 home.shell.enableZshIntegration = true;
 
