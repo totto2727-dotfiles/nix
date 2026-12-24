@@ -104,6 +104,9 @@
     cosmic-greeter.enable = true;
   };
   services.desktopManager.cosmic.enable = true;
+  services.logind.settings.Login = {
+    IdleAction = "ignore";
+  };
   services.system76-scheduler.enable = true;
   environment.sessionVariables.COSMIC_DATE_CONTROL_ENABLED = "1";
 
