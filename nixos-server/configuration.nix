@@ -21,6 +21,11 @@
   networking.firewall = {
     enable = true;
     allowedUDPPorts = [ 9 ];
+    extraCommands = ''
+      iptables -w -I nixos-fw 1 -i CloudflareWARP -s 100.96.0.1 -d 100.96.0.4 -p tcp --dport 17674 -j nixos-fw-accept
+      iptables -w -I nixos-fw 1 -i CloudflareWARP -s 100.96.0.2 -d 100.96.0.4 -p tcp --dport 17674 -j nixos-fw-accept
+      iptables -w -I nixos-fw 1 -i CloudflareWARP -s 100.80.2.2 -d 100.96.0.4 -p tcp --dport 17674 -j nixos-fw-accept
+    '';
   };
 
   services.openssh = {
