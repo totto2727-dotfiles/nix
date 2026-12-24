@@ -42,7 +42,8 @@
     };
   };
 
-  services.tailscale.enable = true;
+  # Todo: temp
+  services.openssh.enable = true;
 
   time.timeZone = "Asia/Tokyo";
   i18n.defaultLocale = "ja_JP.UTF-8";
@@ -127,6 +128,9 @@
       "wheel"
     ];
     shell = pkgs.zsh;
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOdmfQ2dZm0ry5ieimF79EcGNErSGX4XSApdOrXQe8iR openpgp:0x41B5D669"
+    ];
   };
 
   programs.zsh.enable = true;
