@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 let
-  inherit (pkgs) lib writeShellScriptBin;
+  inherit (pkgs) writeShellScriptBin;
 
   # --- shared wrappers (no secrets) ---
 
@@ -36,41 +36,32 @@ let
     printf '{"Username":"%s", "Secret":"%s"}\n' "$(gh config get -h github.com user)" "$token"
   '';
 
-  # --- wrappers with pass-cli (macos) ---
-
-  openConnectorEnv = ''
-    export OPENCONNECTOR_BASE_URL="$(${pkgs.pass-cli}/bin/pass-cli get open-connector/url --quiet --no-clipboard -f password)"
-    export OPENCONNECTOR_TOKEN="$(${pkgs.pass-cli}/bin/pass-cli get open-connector/api-key --quiet --no-clipboard -f password)"
-  '';
+  # --- macos wrappers ---
 
   macos-monid = writeShellScriptBin "monid" ''
-    ${openConnectorEnv}
+    set -eu
     umask 077
 
-    # Use a per-invocation gateway profile without changing saved Monid keys.
-    config_root="$(${pkgs.coreutils}/bin/mktemp -d "''${TMPDIR:-/tmp}/monid-gateway.XXXXXX")"
+    # Direct https://api.monid.ai access (auth-proxy replaces Authorization with MONID_API_KEY).
+    # Ephemeral dummy config satisfies monid-cli's local non-empty key check.
+    config_root="$(${pkgs.coreutils}/bin/mktemp -d "''${TMPDIR:-/tmp}/monid-warp.XXXXXX")"
     trap '${pkgs.coreutils}/bin/rm -rf -- "$config_root"' EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
     export XDG_CONFIG_HOME="$config_root"
     ${pkgs.coreutils}/bin/mkdir -p "$XDG_CONFIG_HOME/monid"
-    ${pkgs.jq}/bin/jq -n '{active_key: "gateway", last_update_check: (now | todate)}' > "$XDG_CONFIG_HOME/monid/config.yaml"
-    ${pkgs.jq}/bin/jq -n '{keys: {gateway: {key: env.OPENCONNECTOR_TOKEN, prefix: "gateway", added_at: (now | todate)}}}' > "$XDG_CONFIG_HOME/monid/credentials.yaml"
-    export MONID_API_BASE_URL="''${OPENCONNECTOR_BASE_URL%/}/v1/passthrough/monid"
+    ${pkgs.jq}/bin/jq -n '{active_key: "warp", last_update_check: (now | todate)}' > "$XDG_CONFIG_HOME/monid/config.yaml"
+    ${pkgs.jq}/bin/jq -n '{keys: {warp: {key: "warp-auth-proxy-dummy", prefix: "warp", added_at: (now | todate)}}}' > "$XDG_CONFIG_HOME/monid/credentials.yaml"
 
     ${pkgs.monid}/bin/monid "$@"
-  '';
-
-  macos-oo = writeShellScriptBin "oo" ''
-    ${openConnectorEnv}
-    export OO_CONNECTOR_URL="$OPENCONNECTOR_BASE_URL"
-    export OO_CONNECTOR_TOKEN="$OPENCONNECTOR_TOKEN"
-    exec ${pkgs.oo-cli}/bin/oo "$@"
   '';
 
 in
 {
   macos = [
     macos-monid
-    macos-oo
     docker-credential-gh
   ];
 

@@ -45,7 +45,6 @@ Usage patterns:
   ```bash
   with-auth-proxy gh api user
   with-auth-proxy monid ...
-  with-auth-proxy oo ...
   ```
 - Opt in for an agent-only shell session:
   ```bash

@@ -11,7 +11,6 @@ Read it before every Nix dependency update or system upgrade, as required by [ro
 | `fsl`               | `fsl.nix`         | `cargoHash`                | [Tags](https://gitlab.com/fsl-lang/fsl/-/tags)            |
 | `fsl-testgen`       | `fsl-testgen.nix` | `cargoHash`                | [Commits](https://github.com/ymm-oss/fsl-testgen/commits) |
 | `monid`             | `monid.nix`       | Generated `monid-bun.nix`  | [Releases](https://github.com/monid-ai/cli/releases)      |
-| `oo-cli` (`oo`)     | `oo-cli.nix`      | Generated `oo-cli-bun.nix` | [Releases](https://github.com/oomol-lab/oo-cli/releases)  |
 | `pass-cli`          | `pass-cli.nix`    | `vendorHash`               | [Releases](https://github.com/reyamira/pass-cli/releases) |
 | `by-binds-yourself` | `../zsh.nix`      | Source hash                | [Tags](https://github.com/atusy/by-binds-yourself/tags)   |
 
@@ -114,28 +113,6 @@ nix run ./share/packages#bun2nix -- \
 nix build ./share/packages#monid --no-link
 nix run ./share/packages#monid -- --version
 nix run ./share/packages#monid -- --help
-```
-
-## oo-cli
-
-### Update
-
-Update `version` and the source hash in `oo-cli.nix`, then regenerate dependencies:
-
-```bash
-source=$(nix build ./share/packages#oo-cli.src --no-link --print-out-paths)
-nix run ./share/packages#bun2nix -- \
-  --lock-file "$source/bun.lock" \
-  --output-file share/packages/oo-cli-bun.nix
-```
-
-### Validate
-
-```bash
-nix build ./share/packages#oo-cli --no-link
-nix run ./share/packages#oo-cli -- version --json
-nix run ./share/packages#oo-cli -- --help
-nix run ./share/packages#oo-cli -- skills info --source bundled --json
 ```
 
 ## pass-cli
