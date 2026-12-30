@@ -4,7 +4,7 @@
 
 ## Routing behavior
 
-Only the following 10 hosts on port `443` are forwarded to the upstream local SOCKS5 proxy (passing the domain name via SOCKS5 without local DNS resolution):
+Only the following 11 hosts on port `443` are forwarded to the upstream local SOCKS5 proxy (passing the domain name via SOCKS5 without local DNS resolution):
 
 - `github.com`
 - `api.github.com`
@@ -16,6 +16,7 @@ Only the following 10 hosts on port `443` are forwarded to the upstream local SO
 - `projektor-api.totto2727.dev`
 - `fatedb-api.totto2727.dev`
 - `nix-cache-api.totto2727.dev`
+- `git-sign-api.totto2727.dev`
 
 All other hosts and ports are routed `direct`.
 
@@ -39,7 +40,7 @@ The module installs an opt-in wrapper command `with-auth-proxy` that sets:
   - `CURL_CA_BUNDLE`
   - `REQUESTS_CA_BUNDLE`
 
-Usage patterns:
+Usage patterns (pass `--git-sign` or `--no-git-sign` before `--env` or `<command> [args...]` to override `services.auth-proxy-router.gitSign.enable` per invocation):
 
 - Run a single CLI command through the router:
   ```bash
@@ -92,3 +93,50 @@ Push store paths through `with-auth-proxy` (client-side HTTPS via `127.0.0.1:180
 ```bash
 with-auth-proxy nix copy --to 'https://nix-cache-api.totto2727.dev?compression=zstd' <store-path>
 ```
+
+## Git commit and tag signing (`git-sign-api.totto2727.dev`)
+
+When `services.auth-proxy-router.enable = true`, the module installs `auth-proxy-git-sign` without modifying `share/git.nix` or normal human GPG signing in non-`with-auth-proxy` shells.
+
+### Client shim (`auth-proxy-git-sign`)
+
+`auth-proxy-git-sign` acts as a drop-in `gpg.ssh.program` shim:
+
+- Intercepts only invocations where `-Y` is followed by `sign`. All other `ssh-keygen` subcommands (`verify`, `find-principals`, `check-novalidate`, etc.) pass through directly to OpenSSH `ssh-keygen`.
+- Extracts `-n <namespace>` (default `git`) and the payload file path (last positional argument).
+- Sends `POST` with `Content-Type: application/octet-stream` and `X-Git-Sign-Namespace: <namespace>` using `curl --silent --show-error --fail-with-body --connect-timeout 5 --max-time 15` to `AUTH_PROXY_GIT_SIGN_URL` (override for testing) or `services.auth-proxy-router.gitSign.endpointUrl`.
+- Respects existing `HTTP_PROXY` / `http_proxy`, `HTTPS_PROXY` / `https_proxy`, `NO_PROXY` / `no_proxy`, and `CURL_CA_BUNDLE` variables, defaulting to the router proxy URL, `localhost,127.0.0.1,::1`, and `caBundlePath` (when present) if unset.
+- Writes the returned signature atomically (temp file in the payload directory, then `mv`) to `<payload_file>.sig`. On HTTP or empty-body errors, it prints the response/error to stderr, removes the temp file, does not create `.sig`, and exits non-zero.
+
+### `with-auth-proxy --git-sign` / `--no-git-sign`
+
+When `services.auth-proxy-router.gitSign.enable = true` or `--git-sign` is passed (and not overridden by `--no-git-sign`), `with-auth-proxy` appends the following runtime Git config pairs via `GIT_CONFIG_COUNT` / `GIT_CONFIG_KEY_*` / `GIT_CONFIG_VALUE_*`, preserving any existing `GIT_CONFIG_COUNT` entries:
+
+- `commit.gpgsign=true`
+- `tag.gpgsign=true`
+- `gpg.format=ssh`
+- `gpg.ssh.program=<auth-proxy-git-sign store path>`
+- `user.signingkey=<services.auth-proxy-router.gitSign.signingKey>`
+- `user.name=<services.auth-proxy-router.gitSign.userName>`
+- `user.email=<services.auth-proxy-router.gitSign.userEmail>`
+
+Usage examples:
+
+```bash
+# Sign a single commit via the remote signing API
+with-auth-proxy --git-sign git commit -m "chore: example"
+
+# Export proxy and Git signing variables for an agent shell
+eval "$(with-auth-proxy --git-sign --env)"
+
+# Suppress Git signing variables when gitSign.enable = true
+with-auth-proxy --no-git-sign git commit -m "chore: example"
+```
+
+### Module options (`services.auth-proxy-router.gitSign`)
+
+- `enable` (`bool`, default `false`): Opt-in default for `with-auth-proxy`. Keep `false` until the signing Worker and Cloudflare Gateway Forward policy for `git-sign-api.totto2727.dev` are deployed.
+- `endpointUrl` (`str`, default `"https://git-sign-api.totto2727.dev/sign"`): Remote signing endpoint URL.
+- `userName` (`str`, default `"totto2727-ai"`): Injected `user.name`.
+- `userEmail` (`str`, default `"2000.0727.hayato+ai@gmail.com"`): Injected `user.email`.
+- `signingKey` (`str`, default placeholder `"key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA auth-proxy-git-sign"`): Injected `user.signingkey`. Replace this placeholder with `"key::<real ssh-ed25519 public key>"` after registering the real public key with GitHub and the signing service.
