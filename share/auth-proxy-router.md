@@ -108,9 +108,9 @@ When `services.auth-proxy-router.enable = true`, the module installs `auth-proxy
 - Respects existing `HTTP_PROXY` / `http_proxy`, `HTTPS_PROXY` / `https_proxy`, `NO_PROXY` / `no_proxy`, and `CURL_CA_BUNDLE` variables, defaulting to the router proxy URL, `localhost,127.0.0.1,::1`, and `caBundlePath` (when present) if unset.
 - Writes the returned signature atomically (temp file in the payload directory, then `mv`) to `<payload_file>.sig`. On HTTP or empty-body errors, it prints the response/error to stderr, removes the temp file, does not create `.sig`, and exits non-zero.
 
-### `with-auth-proxy --git-sign` / `--no-git-sign`
+### `with-auth-proxy` Git signing defaults, idempotency, and `--no-git-sign`
 
-When `services.auth-proxy-router.gitSign.enable = true` or `--git-sign` is passed (and not overridden by `--no-git-sign`), `with-auth-proxy` appends the following runtime Git config pairs via `GIT_CONFIG_COUNT` / `GIT_CONFIG_KEY_*` / `GIT_CONFIG_VALUE_*`, preserving any existing `GIT_CONFIG_COUNT` entries:
+`services.auth-proxy-router.gitSign.enable` defaults to `true`, so `with-auth-proxy` injects the following runtime Git config pairs via `GIT_CONFIG_COUNT` / `GIT_CONFIG_KEY_*` / `GIT_CONFIG_VALUE_*` automatically without requiring `--git-sign` on every call. Outside `with-auth-proxy`, normal human shells keep `share/git.nix` untouched.
 
 - `commit.gpgsign=true`
 - `tag.gpgsign=true`
@@ -120,22 +120,33 @@ When `services.auth-proxy-router.gitSign.enable = true` or `--git-sign` is passe
 - `user.name=<services.auth-proxy-router.gitSign.userName>`
 - `user.email=<services.auth-proxy-router.gitSign.userEmail>`
 
+To stay idempotent across repeated `eval "$(with-auth-proxy --env)"` calls and nested `with-auth-proxy` invocations, `with-auth-proxy` records its injected slice in `WITH_AUTH_PROXY_GIT_SIGN_START` and `WITH_AUTH_PROXY_GIT_SIGN_COUNT` (validated against `GIT_CONFIG_COUNT` and the managed key list/bounds):
+
+- Before applying (or suppressing) Git signing overrides, it strips any previously validated `with-auth-proxy` slice while preserving all non-managed caller `GIT_CONFIG_KEY_*` / `GIT_CONFIG_VALUE_*` entries in order (compacting trailing indices as needed).
+- When signing is enabled (`gitSign.enable = true` or `--git-sign`), it re-appends the 7 managed entries once, updates `GIT_CONFIG_COUNT` and both marker variables, and unsets any stale trailing `GIT_CONFIG_KEY_*` / `GIT_CONFIG_VALUE_*` indices above the new count. Running `eval "$(with-auth-proxy --env)"` twice or nesting `with-auth-proxy with-auth-proxy ...` keeps `GIT_CONFIG_COUNT` at `7` (or `caller_entries + 7`).
+- When signing is disabled (`--no-git-sign` or `gitSign.enable = false`), it strips any previously injected slice, compacts remaining caller entries, updates or unsets `GIT_CONFIG_COUNT` (if 0 entries remain), and unsets stale indices and both marker variables in both direct command mode and `--env` mode.
+- Explicit Git CLI flags such as `git -c commit.gpgsign=false commit` still override `GIT_CONFIG_*` for that command.
+
 Usage examples:
 
 ```bash
-# Sign a single commit via the remote signing API
-with-auth-proxy --git-sign git commit -m "chore: example"
+# Sign a commit via the remote signing API (gitSign.enable defaults to true)
+with-auth-proxy git commit -m "chore: example"
 
-# Export proxy and Git signing variables for an agent shell
-eval "$(with-auth-proxy --git-sign --env)"
+# Export proxy and Git signing variables for an agent shell (idempotent if re-run)
+eval "$(with-auth-proxy --env)"
 
-# Suppress Git signing variables when gitSign.enable = true
+# Opt out for a single command or strip an already-exported slice
 with-auth-proxy --no-git-sign git commit -m "chore: example"
+eval "$(with-auth-proxy --no-git-sign --env)"
+
+# Override commit signing for a single Git invocation inside with-auth-proxy
+with-auth-proxy git -c commit.gpgsign=false commit -m "chore: unsigned override"
 ```
 
 ### Module options (`services.auth-proxy-router.gitSign`)
 
-- `enable` (`bool`, default `false`): Opt-in default for `with-auth-proxy`. Keep `false` until the signing Worker and Cloudflare Gateway Forward policy for `git-sign-api.totto2727.dev` are deployed.
+- `enable` (`bool`, default `true`): Default for `with-auth-proxy`. **Deployment order:** deploy the `auth-proxy-git-sign` Worker and Cloudflare Gateway Forward policy for `git-sign-api.totto2727.dev` before applying this configuration (or temporarily set `enable = false` until ready).
 - `endpointUrl` (`str`, default `"https://git-sign-api.totto2727.dev/sign"`): Remote signing endpoint URL.
 - `userName` (`str`, default `"totto2727-ai"`): Injected `user.name`.
 - `userEmail` (`str`, default `"2000.0727.hayato+ai@gmail.com"`): Injected `user.email`.

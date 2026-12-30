@@ -273,6 +273,8 @@ let
 
   gitSignEntryCount = builtins.length gitSignEntries;
 
+  managedKeyList = lib.concatMapStringsSep " " (entry: lib.escapeShellArg entry.key) gitSignEntries;
+
   gitSignEnvLines = lib.concatStrings (
     lib.imap0 (i: entry: ''
       printf 'export GIT_CONFIG_KEY_%d=%s\n' "$((base_count + ${toString i}))" ${lib.escapeShellArg (lib.escapeShellArg entry.key)}
@@ -294,6 +296,8 @@ let
     ca_bundle=${lib.escapeShellArg cfg.caBundlePath}
     no_proxy_val=${lib.escapeShellArg noProxyVal}
     git_sign_enabled=${if cfg.gitSign.enable then "1" else "0"}
+    managed_keys=(${managedKeyList})
+    managed_count=${toString gitSignEntryCount}
     env_mode=0
 
     usage() {
@@ -301,21 +305,108 @@ let
       exit 2
     }
 
-    resolve_git_config_base_count() {
-      raw_count="''${GIT_CONFIG_COUNT:-}"
-      if [ -z "$raw_count" ]; then
-        base_count=0
-        return
-      fi
-      case "$raw_count" in
-        *[!0-9]*)
-          printf 'with-auth-proxy: invalid GIT_CONFIG_COUNT: %s\n' "$raw_count" >&2
-          exit 1
+    is_uint() {
+      case "$1" in
+        "" | *[!0-9]*)
+          return 1
           ;;
         *)
-          base_count=$((10#$raw_count))
+          return 0
           ;;
       esac
+    }
+
+    shell_quote() {
+      local rest="$1"
+      local out=""
+      local sq="'"
+      local esc="$sq\\$sq$sq"
+      while [[ "$rest" == *"$sq"* ]]; do
+        out+="''${rest%%"$sq"*}$esc"
+        rest="''${rest#*"$sq"}"
+      done
+      printf "%s%s%s%s" "$sq" "$out" "$rest" "$sq"
+    }
+
+    has_markers=0
+    if [ -n "''${WITH_AUTH_PROXY_GIT_SIGN_START+x}" ] || [ -n "''${WITH_AUTH_PROXY_GIT_SIGN_COUNT+x}" ]; then
+      has_markers=1
+    fi
+
+    prepare_git_config_slice() {
+      raw_count="''${GIT_CONFIG_COUNT:-}"
+      if [ -z "$raw_count" ]; then
+        old_count=0
+      elif is_uint "$raw_count"; then
+        old_count=$((10#$raw_count))
+      else
+        printf 'with-auth-proxy: invalid GIT_CONFIG_COUNT: %s\n' "$raw_count" >&2
+        exit 1
+      fi
+
+      valid_slice=0
+      slice_start=0
+      slice_count=0
+      preserved_count=$old_count
+
+      if [ -n "''${WITH_AUTH_PROXY_GIT_SIGN_START+x}" ] && [ -n "''${WITH_AUTH_PROXY_GIT_SIGN_COUNT+x}" ]; then
+        cand_start_raw="$WITH_AUTH_PROXY_GIT_SIGN_START"
+        cand_count_raw="$WITH_AUTH_PROXY_GIT_SIGN_COUNT"
+        if is_uint "$cand_start_raw" && is_uint "$cand_count_raw"; then
+          cand_start=$((10#$cand_start_raw))
+          cand_count=$((10#$cand_count_raw))
+          if [ "$cand_count" -eq "$managed_count" ] && [ "$((cand_start + cand_count))" -le "$old_count" ]; then
+            all_match=1
+            k=0
+            while [ "$k" -lt "$cand_count" ]; do
+              idx=$((cand_start + k))
+              key_var="GIT_CONFIG_KEY_$idx"
+              val_var="GIT_CONFIG_VALUE_$idx"
+              if [ -z "''${!key_var+x}" ] || [ -z "''${!val_var+x}" ] || [ "''${!key_var}" != "''${managed_keys[$k]}" ]; then
+                all_match=0
+                break
+              fi
+              k=$((k + 1))
+            done
+            if [ "$all_match" -eq 1 ]; then
+              valid_slice=1
+              slice_start=$cand_start
+              slice_count=$cand_count
+            fi
+          fi
+        fi
+      fi
+
+      shifted_dsts=()
+      shifted_has_key=()
+      shifted_keys=()
+      shifted_has_val=()
+      shifted_vals=()
+      if [ "$valid_slice" -eq 1 ]; then
+        preserved_count=$((old_count - slice_count))
+        src=$((slice_start + slice_count))
+        while [ "$src" -lt "$old_count" ]; do
+          dst=$((src - slice_count))
+          key_var="GIT_CONFIG_KEY_$src"
+          val_var="GIT_CONFIG_VALUE_$src"
+          shifted_dsts+=("$dst")
+          if [ -n "''${!key_var+x}" ]; then
+            shifted_has_key+=(1)
+            shifted_keys+=("''${!key_var}")
+          else
+            shifted_has_key+=(0)
+            shifted_keys+=("")
+          fi
+          if [ -n "''${!val_var+x}" ]; then
+            shifted_has_val+=(1)
+            shifted_vals+=("''${!val_var}")
+          else
+            shifted_has_val+=(0)
+            shifted_vals+=("")
+          fi
+          src=$((src + 1))
+        done
+      fi
     }
 
     while [ "$#" -gt 0 ]; do
@@ -359,10 +450,46 @@ let
         printf 'export CURL_CA_BUNDLE=%s\n' ${lib.escapeShellArg (lib.escapeShellArg cfg.caBundlePath)}
         printf 'export REQUESTS_CA_BUNDLE=%s\n' ${lib.escapeShellArg (lib.escapeShellArg cfg.caBundlePath)}
       fi
-      if [ "$git_sign_enabled" -eq 1 ]; then
-        resolve_git_config_base_count
-        ${gitSignEnvLines}
-        printf 'export GIT_CONFIG_COUNT=%d\n' "$((base_count + ${toString gitSignEntryCount}))"
+      if [ "$git_sign_enabled" -eq 1 ] || [ "$has_markers" -eq 1 ]; then
+        prepare_git_config_slice
+        i=0
+        while [ "$i" -lt "''${#shifted_dsts[@]}" ]; do
+          dst="''${shifted_dsts[$i]}"
+          if [ "''${shifted_has_key[$i]}" -eq 1 ]; then
+            printf 'export GIT_CONFIG_KEY_%d=%s\n' "$dst" "$(shell_quote "''${shifted_keys[$i]}")"
+          else
+            printf 'unset GIT_CONFIG_KEY_%d\n' "$dst"
+          fi
+          if [ "''${shifted_has_val[$i]}" -eq 1 ]; then
+            printf 'export GIT_CONFIG_VALUE_%d=%s\n' "$dst" "$(shell_quote "''${shifted_vals[$i]}")"
+          else
+            printf 'unset GIT_CONFIG_VALUE_%d\n' "$dst"
+          fi
+          i=$((i + 1))
+        done
+        if [ "$git_sign_enabled" -eq 1 ]; then
+          base_count=$preserved_count
+          new_count=$((base_count + managed_count))
+          ${gitSignEnvLines}
+          printf 'export GIT_CONFIG_COUNT=%d\n' "$new_count"
+          printf 'export WITH_AUTH_PROXY_GIT_SIGN_START=%d\n' "$base_count"
+          printf 'export WITH_AUTH_PROXY_GIT_SIGN_COUNT=%d\n' "$managed_count"
+        else
+          new_count=$preserved_count
+          if [ "$valid_slice" -eq 1 ]; then
+            if [ "$new_count" -gt 0 ]; then
+              printf 'export GIT_CONFIG_COUNT=%d\n' "$new_count"
+            else
+              printf 'unset GIT_CONFIG_COUNT\n'
+            fi
+          fi
+          printf 'unset WITH_AUTH_PROXY_GIT_SIGN_START WITH_AUTH_PROXY_GIT_SIGN_COUNT\n'
+        fi
+        idx=$new_count
+        while [ "$idx" -lt "$old_count" ]; do
+          printf 'unset GIT_CONFIG_KEY_%d GIT_CONFIG_VALUE_%d\n' "$idx" "$idx"
+          idx=$((idx + 1))
+        done
       fi
       exit 0
     fi
@@ -386,10 +513,46 @@ let
       export REQUESTS_CA_BUNDLE="$ca_bundle"
     fi
 
-    if [ "$git_sign_enabled" -eq 1 ]; then
-      resolve_git_config_base_count
-      ${gitSignExportLines}
-      export GIT_CONFIG_COUNT="$((base_count + ${toString gitSignEntryCount}))"
+    if [ "$git_sign_enabled" -eq 1 ] || [ "$has_markers" -eq 1 ]; then
+      prepare_git_config_slice
+      i=0
+      while [ "$i" -lt "''${#shifted_dsts[@]}" ]; do
+        dst="''${shifted_dsts[$i]}"
+        if [ "''${shifted_has_key[$i]}" -eq 1 ]; then
+          export "GIT_CONFIG_KEY_$dst=''${shifted_keys[$i]}"
+        else
+          unset "GIT_CONFIG_KEY_$dst"
+        fi
+        if [ "''${shifted_has_val[$i]}" -eq 1 ]; then
+          export "GIT_CONFIG_VALUE_$dst=''${shifted_vals[$i]}"
+        else
+          unset "GIT_CONFIG_VALUE_$dst"
+        fi
+        i=$((i + 1))
+      done
+      if [ "$git_sign_enabled" -eq 1 ]; then
+        base_count=$preserved_count
+        new_count=$((base_count + managed_count))
+        ${gitSignExportLines}
+        export GIT_CONFIG_COUNT="$new_count"
+        export WITH_AUTH_PROXY_GIT_SIGN_START="$base_count"
+        export WITH_AUTH_PROXY_GIT_SIGN_COUNT="$managed_count"
+      else
+        new_count=$preserved_count
+        if [ "$valid_slice" -eq 1 ]; then
+          if [ "$new_count" -gt 0 ]; then
+            export GIT_CONFIG_COUNT="$new_count"
+          else
+            unset GIT_CONFIG_COUNT
+          fi
+        fi
+        unset WITH_AUTH_PROXY_GIT_SIGN_START WITH_AUTH_PROXY_GIT_SIGN_COUNT
+      fi
+      idx=$new_count
+      while [ "$idx" -lt "$old_count" ]; do
+        unset "GIT_CONFIG_KEY_$idx" "GIT_CONFIG_VALUE_$idx"
+        idx=$((idx + 1))
+      done
     fi
 
     exec "$@"
@@ -464,7 +627,11 @@ in
     };
 
     gitSign = {
-      enable = lib.mkEnableOption "Git commit and tag SSH signing via auth-proxy-git-sign in with-auth-proxy";
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Inject Git commit and tag SSH signing config via auth-proxy-git-sign in with-auth-proxy by default.";
+      };
 
       endpointUrl = lib.mkOption {
         type = lib.types.str;
