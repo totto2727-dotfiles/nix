@@ -150,4 +150,4 @@ with-auth-proxy git -c commit.gpgsign=false commit -m "chore: unsigned override"
 - `endpointUrl` (`str`, default `"https://git-sign-api.totto2727.dev/sign"`): Remote signing endpoint URL.
 - `userName` (`str`, default `"totto2727-ai"`): Injected `user.name`.
 - `userEmail` (`str`, default `"2000.0727.hayato+ai@gmail.com"`): Injected `user.email`.
-- `signingKey` (`str`, default placeholder `"key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA auth-proxy-git-sign"`): Injected `user.signingkey`. Replace this placeholder with `"key::<real ssh-ed25519 public key>"` after registering the real public key with GitHub and the signing service.
+- `signingKey` (`str`, default `"key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ7Fv3o4FFRYJVACwWXCQCEoE2/1y06qlBY9CEdjeFPW auth-proxy-git-sign"`): Injected `user.signingkey` (production `totto2727-ai` signing key, fingerprint `SHA256:6O2QCl8NqKe8LKXzUi0bHOfjH0JnR07dEGnp0pwXfnI`).

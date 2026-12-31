@@ -653,7 +653,7 @@ in
 
       signingKey = lib.mkOption {
         type = lib.types.str;
-        default = "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA auth-proxy-git-sign";
+        default = "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ7Fv3o4FFRYJVACwWXCQCEoE2/1y06qlBY9CEdjeFPW auth-proxy-git-sign";
         description = "SSH public key (with key:: prefix) injected as user.signingkey when Git signing is enabled in with-auth-proxy.";
       };
     };
