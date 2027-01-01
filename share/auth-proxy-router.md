@@ -86,13 +86,29 @@ connect-timeout = 5
 
 On the first rebuild, if `/etc/nix/nix.custom.conf` already exists as an unmanaged file from `nix-installer`, move it aside once before running `just rebuild-macos`.
 
-### WRITE (`nix copy`)
+### WRITE (`nix-cache-push`)
 
-Push store paths through `with-auth-proxy` (client-side HTTPS via `127.0.0.1:18080` + `ca-bundle.pem`) or through the loopback proxy:
+Use `nix-cache-push` (installed by `share/auth-proxy-router.nix` when `services.auth-proxy-router.enable = true`) to push store paths without re-uploading upstream nixpkgs artifacts.
+
+`nix-cache-push` builds non-existing local installables with `nix build --no-link` (unless `--from` or `--no-build` is set), queries the runtime closure with `nix path-info --recursive --json`, automatically excludes every store path signed by `cache.nixos.org-1:`, deduplicates and sorts the remaining paths, and uploads them in batches (`--batch-size`, default `200`) with `nix copy --no-recursive`.
+
+Destination resolution checks `--to <url>`, then `NIX_CACHE_PUSH_URL`, then the configured default (`http://127.0.0.1:18081` when `nixCacheProxy.enable = true`, or `https://nix-cache-api.totto2727.dev` when `nixCacheProxy.enable = false`). When `nixCacheProxy.enable = false`, `enableWrapper = true`, the destination is `https://...`, and `HTTPS_PROXY` / `HTTP_PROXY` are unset, `nix-cache-push` automatically wraps `nix copy` with `with-auth-proxy --no-git-sign`. If the destination URL does not already specify `compression=`, `--compression` (default `zstd`) is merged into its query string.
 
 ```bash
-with-auth-proxy nix copy --to 'https://nix-cache-api.totto2727.dev?compression=zstd' <store-path>
+# Build (if needed) and push a local installable
+nix-cache-push .#tky
+
+# Push an existing store path without rebuilding
+nix-cache-push /nix/store/<hash>-<name>
+
+# Preview the filtered upload list without copying
+nix-cache-push --dry-run .#tky
+
+# Push a closure built on a remote Linux host
+nix-cache-push --from ssh-ng://100.96.0.4 /nix/store/<hash>-<name>
 ```
+
+For raw single-path pushes without closure filtering, you can still invoke `with-auth-proxy nix copy --to 'https://nix-cache-api.totto2727.dev?compression=zstd' <store-path>` directly.
 
 ## Git commit and tag signing (`git-sign-api.totto2727.dev`)
 

@@ -557,6 +557,17 @@ let
 
     exec "$@"
   '';
+
+  nixCachePush = import ./nix-cache-push.nix {
+    inherit pkgs;
+    defaultCacheUrl =
+      if cfg.nixCacheProxy.enable then
+        "http://${cfg.nixCacheProxy.listenAddress}:${toString cfg.nixCacheProxy.listenPort}"
+      else
+        "https://${cfg.nixCacheProxy.upstreamHost}";
+    defaultUseAuthProxy = !cfg.nixCacheProxy.enable && cfg.enableWrapper;
+    withAuthProxyBin = if cfg.enableWrapper then "${wrapper}/bin/with-auth-proxy" else null;
+  };
 in
 {
   options.services.auth-proxy-router = {
@@ -684,7 +695,11 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home.packages = [ gitSignShim ] ++ lib.optional cfg.enableWrapper wrapper;
+    home.packages = [
+      gitSignShim
+      nixCachePush
+    ]
+    ++ lib.optional cfg.enableWrapper wrapper;
 
     launchd.agents.auth-proxy-router = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
       enable = true;
