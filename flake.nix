@@ -17,18 +17,6 @@
       forEachSystem = nixpkgs.lib.genAttrs supportedSystems;
     in
     {
-      packages = forEachSystem (
-        system:
-        let
-          pkgs = import nixpkgs {
-            inherit system;
-          };
-        in
-        {
-          nix-cache-push = import ./share/nix-cache-push.nix { inherit pkgs; };
-        }
-      );
-
       devShells = forEachSystem (
         system:
         let

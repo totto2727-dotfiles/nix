@@ -106,9 +106,6 @@ nix-cache-push --dry-run .#tky
 
 # Push a closure built on a remote Linux host
 nix-cache-push --from ssh-ng://100.96.0.4 /nix/store/<hash>-<name>
-
-# Run on any Nix machine without installing the Home Manager module
-nix run github:totto2727-dotfiles/nix#nix-cache-push -- --to https://nix-cache-api.totto2727.dev .#tky
 ```
 
 For raw single-path pushes without closure filtering, you can still invoke `with-auth-proxy nix copy --to 'https://nix-cache-api.totto2727.dev?compression=zstd' <store-path>` directly.
